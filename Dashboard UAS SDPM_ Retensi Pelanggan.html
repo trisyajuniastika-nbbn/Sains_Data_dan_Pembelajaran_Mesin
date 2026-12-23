@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><title>Dashboard UAS SDPM: Retensi Pelanggan</title>
+<meta name="claude:search" content="Dashboard hasil proyek UAS SDPM tentang prediksi pelanggan toko online yang berisiko tidak kembali membeli. Menampilkan perbandingan PR-AUC lima model, simulasi nilai bersih kampanye retensi dengan kalkulator skenario, segmentasi pelanggan, dan hasil eksperimen. Mirip dashboard churn dan retensi pelanggan.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#F6F4EC;--card:#fff;--tx:#1B2A22;--mu:#5E6B63;--ac:#2E7D4F;--wa:#B5700A;--bd:#D8D3C2;--bar:#7FB08F;--bar2:#D9B15A;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#12301F;--card:#1D4630;--tx:#F3EFE3;--mu:#B8C7BC;--ac:#7FCB9B;--wa:#E0A526;--bd:#2E5C43;--bar:#4E9B6C;--bar2:#C79A2E}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#12301F;--card:#1D4630;--tx:#F3EFE3;--mu:#B8C7BC;--ac:#7FCB9B;--wa:#E0A526;--bd:#2E5C43;--bar:#4E9B6C;--bar2:#C79A2E}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:Inter,system-ui,Arial,sans-serif;line-height:1.4}
+main{max-width:1060px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:1.6rem;margin:0 0 4px}h2{font-size:1.15rem;margin:0 0 10px}p{margin:0 0 8px}.mu{color:var(--mu);font-size:.9rem}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));margin:14px 0}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px 16px}
+.k{font-size:1.9rem;font-weight:700;color:var(--wa)}.sim{display:inline-block;background:var(--wa);color:#fff;border-radius:6px;padding:1px 8px;font-size:.75rem;font-weight:700}
+.row{display:grid;grid-template-columns:130px 1fr 58px;gap:8px;align-items:center;margin:6px 0;font-size:.9rem}
+.tr{background:var(--bd);border-radius:6px;height:16px;position:relative;overflow:hidden}.b{height:100%;background:var(--bar);border-radius:6px}.b.w{background:var(--bar2)}
+.wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.9rem}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--bd);white-space:nowrap}
+label{display:block;font-size:.85rem;margin:8px 0 2px}input[type=range]{width:100%}.out{font-size:1.4rem;font-weight:700}
+.two{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+</style></head><body><main>
+<h1>Retensi pelanggan toko online</h1>
+<p class="mu">UAS SDPM, Jalur B Digital/Jasa. Data: UCI Online Retail, split kronologis (uji 15 Okt 2011). Angka dari satu run notebook; run lain dapat berbeda sedikit.</p>
+<div class="grid">
+<div class="card"><div class="mu">Proporsi berisiko (uji)</div><div class="k">0,468</div><div class="mu">latih 0,571 · validasi 0,515</div></div>
+<div class="card"><div class="mu">PR-AUC uji terbaik vs baseline</div><div class="k">0,653</div><div class="mu">CNN 1D; LogReg 0,651. CI selisih mencakup nol</div></div>
+<div class="card"><div class="mu">Precision 20% teratas</div><div class="k">0,681</div><div class="mu">dasar 0,468 · 549 pelanggan</div></div>
+<div class="card"><div class="mu">Nilai bersih model <span class="sim">SIMULASI</span></div><div class="k">£9.523</div><div class="mu">semua dikontak £8.906</div></div></div>
+
+<div class="two">
+<section class="card"><h2>PR-AUC uji per model</h2><div id="m"></div><p class="mu">Garis dasar acak 0,468. Batang dimulai dari 0,40.</p></section>
+<section class="card"><h2>Eksperimen: PR-AUC validasi (seed 42)</h2><div id="e"></div><p class="mu">Selisih &lt; 0,01 tergolong derau seed. GRU 4 minggu (0,576) dibanding GRU asli 0,685.</p></section></div>
+
+<section class="card" style="margin-top:12px"><h2>Skenario nilai bersih <span class="sim">SIMULASI</span></h2>
+<div class="two"><div>
+<label>r: peluang kembali karena voucher: <b id="rv">10%</b></label><input id="r" type="range" min="2" max="30" value="10">
+<label>c: biaya per kontak (GBP): <b id="cv">3,0</b></label><input id="c" type="range" min="5" max="100" value="30">
+<label>M: margin bila kembali (GBP): <b id="mv">133,41</b></label><input id="mm" type="range" min="40" max="300" value="133">
+<p class="mu">Rumus: TP × r × M − (TP + FP) × c, memakai pelanggan yang ditarget pada ambang 0,225 (TP 1.253, FP 1.145) atau semua (TP 1.285, FP 1.461). Ambang tidak dihitung ulang saat slider berubah.</p></div>
+<div><p>Model (ambang 0,225)</p><div class="out" id="o1"></div><p style="margin-top:10px">Kontak semua</p><div class="out" id="o2"></div><p style="margin-top:10px">Selisih</p><div class="out" id="o3"></div></div></div></section>
+
+<div class="two" style="margin-top:12px">
+<section class="card"><h2>Segmen pada data uji</h2><div class="wrap"><table><tr><th>Segmen</th><th>n</th><th>Skor</th><th>Berisiko aktual</th><th>Median belanja</th></tr>
+<tr><td>A nilai tinggi &amp; berisiko</td><td>114</td><td>0,605</td><td>0,518</td><td>£1.705</td></tr>
+<tr><td>B berisiko</td><td>2.284</td><td>0,604</td><td>0,523</td><td>£390</td></tr>
+<tr><td>C relatif aman</td><td>348</td><td>0,110</td><td>0,092</td><td>£2.158</td></tr></table></div>
+<p class="mu" style="margin-top:8px">Perkiraan berisiko 1.486 vs aktual 1.285: skor bukan peluang yang terkalibrasi.</p></section>
+<section class="card"><h2>Risiko kunci</h2><p><b>Drift:</b> proporsi berisiko turun tiap periode.</p><p><b>Keamanan:</b> rantai pasok, data poisoning, API abuse, privasi.</p><p><b>Rekomendasi:</b> Logistic Regression + ambang biaya + persetujuan manusia + monitoring bulanan.</p></section></div>
+</main>
+<script>
+function bars(id,items,lo,hi,hl){var h="";items.forEach(function(x){var p=Math.max(0,Math.min(100,(x[1]-lo)/(hi-lo)*100));h+='<div class="row"><span>'+x[0]+'</span><div class="tr"><div class="b'+(x[2]?' w':'')+'" style="width:'+p+'%"></div></div><b>'+x[1].toFixed(3).replace(".",",")+'</b></div>'});document.getElementById(id).innerHTML=h}
+bars("m",[["LogReg",0.6509],["MLP",0.6506],["CNN 1D",0.6531],["GRU",0.6482],["Transformer",0.6508],["Acak",0.468,1]],0.40,0.67);
+bars("e",[["Asli (MLP)",0.6913],["Tanpa log",0.6882],["Dropout 0",0.6857],["Dropout 0,5",0.6833],["128-64-32",0.6836],["Sigmoid",0.6782],["SGD 1e-3",0.6625,1],["Adam lr 0,1",0.6493,1],["Batch 1024",0.6789]],0.60,0.71);
+var f=function(n){return Math.round(n).toLocaleString("id-ID")};
+function upd(){var r=document.getElementById("r").value/100,c=document.getElementById("c").value/10,M=+document.getElementById("mm").value;
+document.getElementById("rv").textContent=Math.round(r*100)+"%";document.getElementById("cv").textContent=c.toFixed(1).replace(".",",");document.getElementById("mv").textContent=M;
+var a=1253*r*M-2398*c,b=1285*r*M-2746*c;
+document.getElementById("o1").textContent="£"+f(a);document.getElementById("o2").textContent="£"+f(b);document.getElementById("o3").textContent=(a-b>=0?"+":"−")+"£"+f(Math.abs(a-b))}
+["r","c","mm"].forEach(function(i){document.getElementById(i).addEventListener("input",upd)});upd();
+</script></body></html>
