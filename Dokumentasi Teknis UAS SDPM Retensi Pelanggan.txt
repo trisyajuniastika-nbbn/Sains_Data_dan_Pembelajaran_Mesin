@@ -1,0 +1,178 @@
+Dokumentasi Teknis dan Artefak Model
+
+UAS SDPM, Jalur B (Digital/Jasa): prediksi pelanggan toko online yang berisiko tidak kembali bertransaksi dalam 8 minggu. Penulis: [Nama], [NIM], [Kelas]. Dokumen ini memenuhi butir 9 (environment/requirements, konfigurasi, artefak model, petunjuk reproduksi) dan melengkapi README repository.
+
+1. Ringkasan
+
+| Item | Isi |
+| Tujuan | Memberi skor risiko “tidak kembali dalam 8 minggu” per pelanggan untuk membantu tim retensi |
+| Data | UCI Online Retail (Chen, 2015), salinan CSV di GitHub Databricks |
+| Model | Logistic Regression (baseline), MLP, CNN 1D, GRU, Transformer (pembanding) |
+| Framework | TensorFlow/Keras (deep learning), scikit-learn (baseline, scaler, metrik) |
+| Notebook | UAS_SDPM_Retensi_Digital_ber-penanda.ipynb (dijalankan berurutan di Google Colab) |
+| Waktu proses | ±5 menit pada CPU Colab (pelatihan 4 model × 3 seed ±4 menit) |
+| Keluaran | Tabel perbandingan model, grafik, ringkasan keputusan bisnis (SIMULASI), model tersimpan beserta SHA-256 |
+
+2. Environment dan requirements
+
+Versi di bawah adalah versi pada lingkungan tempat saya menjalankan ulang kode saat menyusun dokumen ini. Versi Colab Anda dapat berbeda. Sebelum mengumpulkan, jalankan pip freeze | grep -iE "numpy|pandas|scikit-learn|matplotlib|tensorflow|keras" di Colab Anda dan salin hasilnya ke requirements.txt agar yang tercatat sama dengan yang dipakai.
+
+| Komponen | Versi saya |
+| Python | 3.12.3 |
+| numpy | 2.5.4 |
+| pandas | 3.0.6 |
+| scikit-learn | 1.9.1 |
+| matplotlib | 3.11.2 |
+| tensorflow | 2.22.1 |
+| keras | 3.16.0 |
+
+Contoh requirements.txt (ganti dengan hasil pip freeze Anda):
+
+numpy==2.5.4
+pandas==3.0.6
+scikit-learn==1.9.1
+matplotlib==3.11.2
+tensorflow==2.22.1
+
+Paket dipasang hanya dari PyPI resmi dan versinya dikunci (pin) untuk mengurangi risiko rantai pasok.
+
+3. Struktur repository yang disarankan
+
+uas-sdpm-retensi/
+├── README.md                      ringkasan, cara menjalankan, tautan
+├── requirements.txt               versi pustaka (hasil pip freeze)
+├── notebooks/
+│   └── UAS_SDPM_Retensi_Digital_ber-penanda.ipynb
+├── src/
+│   └── uas_sdpm.py                kode inti .py (sama dengan notebook)
+├── data/
+│   └── README_data.md             sumber, lisensi, cara unduh (DATA TIDAK DIUNGGAH)
+├── outputs/
+│   ├── perbandingan_model.csv     tabel hasil (sel artefak)
+│   └── dashboard.png              gambar dashboard dari notebook
+├── models/
+│   ├── mlp_retensi.keras          bobot model contoh (MLP seed 42)
+│   └── mlp_retensi.sha256         checksum
+├── docs/
+│   ├── Laporan_UAS_SDPM.docx / .pdf
+│   ├── dokumentasi_teknis.md      (dokumen ini)
+│   └── slide_presentasi.pdf
+└── .gitignore                     retail.csv, *.keras jika besar, token
+
+data/retail.csv tidak dimasukkan ke repository. Kode mengunduh data dari URL HTTPS dan menyimpannya lokal (retail.csv).
+
+4. Data, lisensi, dan keterbatasan
+
+| Item | Keterangan |
+| Nama | Online Retail |
+| Sumber asli | Chen, D. (2015). UCI Machine Learning Repository. DOI 10.24432/C5BW33, lisensi CC BY 4.0 (sesuai header notebook; periksa ulang pada halaman UCI sebelum dikumpulkan) |
+| Salinan yang diunduh kode | https://raw.githubusercontent.com/databricks/Spark-The-Definitive-Guide/master/data/retail-data/all/online-retail-dataset.csv |
+| Tanggal akses | 21 Desember 2026 |
+| Periode | 1 Des 2010 08:26 – 9 Des 2011 12:50 |
+| Ukuran | 541.909 × 8 mentah; 401.564 baris bersih; 4.371 pelanggan |
+| Data pribadi | Tidak ada nama atau alamat. CustomerID bersifat pseudonim. Kolom Description dan Country dibuang (minimisasi data) |
+| Atribusi | Cantumkan kutipan Chen (2015) pada laporan, slide, README |
+
+Definisi variabel:
+
+| Variabel | Definisi |
+| InvoiceNo | Nomor invoice; awalan C berarti pembatalan |
+| StockCode | Kode produk |
+| Quantity | Jumlah unit |
+| UnitPrice | Harga satuan (GBP) |
+| InvoiceDate | Waktu transaksi |
+| CustomerID | Pengenal pelanggan (pseudonim) |
+| nilai (turunan) | Quantity × UnitPrice |
+| batal (turunan) | True bila InvoiceNo berawalan C |
+| berisiko (label) | 1 bila tidak ada transaksi non-pembatalan dalam 8 minggu setelah cutoff |
+
+Keterbatasan: satu pengecer, ±1 tahun, mayoritas Inggris; tidak ada atribut pelanggan dan data kampanye; label adalah proksi (jeda belanja bisa alami); sampel pelanggan berulang antar cutoff.
+
+5. Konfigurasi
+
+| Parameter | Nilai | Lokasi di kode |
+| W (riwayat), H (horizon) | 20 minggu, 8 minggu | Bagian 3 |
+| Cutoff uji / validasi | 15 Okt 2011 / 20 Agu 2011 | Bagian 3 |
+| Cutoff latih | 30 Apr, 14 Mei, 28 Mei, 11 Jun, 25 Jun 2011 | Bagian 3 (LATIH) |
+| Fitur tabular | 10 (recency, frekuensi, monetary, rata_order, n_produk, n_batal, umur_hari, minggu_aktif, frek_4mgg, belanja_4mgg) | NAMA_TAB |
+| Fitur sekuens | 20 minggu × 6 kanal | NAMA_SEQ |
+| Praproses | sign(x)·log1p(\|x\|) lalu StandardScaler, fit hanya data latih | Bagian 3 |
+| Seed | 42, 7, 2026 | SEEDS |
+| Optimizer, loss | Adam 1e-3, binary cross-entropy | latih() |
+| Batch, epoch maks | 128, 80 | latih() |
+| Early stopping | monitor val_loss, patience 8, restore_best_weights | latih() |
+| Baseline | LogisticRegression(C=1,0, max_iter=1000) | Bagian 5 |
+| Biaya (SIMULASI) | c = GBP 3; r = 10%; M = 30% × median monetary latih = GBP 133,41 | Bagian 6 |
+
+Arsitektur: MLP 10→32→32(dropout 0,3)→16→1 (897 parameter); CNN 1D dua Conv1D 32 filter kernel 3 (causal, dilasi 2) lalu rata-rata dan max pooling global (3.777); GRU 32 unit (3.873); Transformer: embedding posisi, 2 head attention, FFN 64→32 (9.441).
+
+6. Petunjuk reproduksi (Google Colab)
+
+1. Unggah notebook ke Colab dan atur akses tautan “Siapa saja yang memiliki link dapat melihat” agar dosen dapat membuka tanpa izin tambahan.
+2. Pilih Runtime lalu Run all. Data diunduh otomatis dari URL HTTPS. Bila unduhan gagal, simpan retail.csv di folder kerja (kode memakai berkas lokal bila ada).
+3. Urutan sel: pustaka, muat dan bersihkan, sampel dan split waktu, EDA, neuron manual, Keras pembanding, definisi model, sel uji cepat, pelatihan 4 model × 3 seed, biaya, evaluasi, grafik, permutation importance, keputusan bisnis, artefak.
+4. Periksa keluaran kunci: latih 11882 | validasi 2452 | uji 2746, proporsi berisiko 0,571/0,515/0,468; tabel perbandingan model; Model tersimpan | sha256: ....
+5. Untuk eksperimen, edit baris di bawah penanda # >>> EKSPERIMEN n, jalankan ulang sel itu, lalu sel uji cepat (seed 42). Kembalikan ke kode asli setelah selesai.
+6. Unduh outputs/perbandingan_model.csv, outputs/dashboard.png, dan models/mlp_retensi.keras untuk repository.
+
+7. Catatan reproduksibilitas (penting)
+
+Seed dan versi pustaka dikunci, tetapi hasil dapat berbeda antar lingkungan (CPU/GPU, versi TensorFlow, paralelisme). Dua run dari kode yang sama:
+
+| Keluaran | Run A (notebook tersimpan) | Run B (Colab lain) |
+| PR-AUC uji LogReg / MLP / CNN 1D / GRU / Transformer | 0,6509 / 0,6506 / 0,6531 / 0,6482 / 0,6508 | 0,6508 / 0,6533 / 0,6514 / 0,6542 / 0,6531 |
+| Model terpilih (PR-AUC validasi) | MLP | GRU |
+| CI 95% selisih vs baseline | [−0,0158; 0,0140] | [−0,0101; 0,0142] |
+| Ditarget / TP / FP / FN (ambang 0,225) | 2.398 / 1.253 / 1.145 / 32 | 2.389 / 1.258 / 1.131 / 27 |
+| Nilai bersih model (SIMULASI) | GBP 9.523 | GBP 9.616 |
+| Perkiraan berisiko vs aktual 1.285 | 1.486 | 1.538 |
+
+Kesimpulan tidak berubah: semua model setara dan CI mencakup nol; model terpilih berganti antar run, yang justru menunjukkan selisihnya adalah derau. Pakai satu run “final”, simpan notebook dengan output, dan samakan semua angka di laporan, slide, dashboard, dan video dengan run itu.
+
+8. Artefak model
+
+| Artefak | Keterangan |
+| models/mlp_retensi.keras | MLP seed 42, format Keras (arsitektur + bobot) |
+| models/mlp_retensi.sha256 | SHA-256 berkas model, dihitung oleh kode (hashlib) |
+| outputs/perbandingan_model.csv | Tabel perbandingan lima model |
+| outputs/dashboard.png | Dashboard ringkas dari notebook |
+
+Contoh checksum pada run A: awalan e8996c2bac30177a. Checksum berubah bila model dilatih ulang pada lingkungan berbeda; itu normal.
+
+Verifikasi dan pemuatan model:
+
+import hashlib
+from tensorflow import keras
+sha = hashlib.sha256(open("models/mlp_retensi.keras", "rb").read()).hexdigest()
+assert sha == open("models/mlp_retensi.sha256").read().strip(), "checksum tidak cocok"
+model = keras.models.load_model("models/mlp_retensi.keras")   # hanya muat berkas yang dipercaya
+
+Penggunaan model: input harus melewati praproses yang sama (log lalu StandardScaler dari data latih). Scaler belum disimpan sebagai artefak; untuk penggunaan di luar notebook, simpan dengan joblib.dump(sc_t, "models/scaler.joblib") dan verifikasi checksum-nya juga.
+
+9. Kontrol keamanan dan operasional
+
+| Kontrol | Implementasi |
+| Validasi sumber | URL harus HTTPS; kolom wajib diperiksa (WAJIB); hash berkas data dapat dicatat |
+| Minimisasi data | Description dan Country dibuang; tidak ada identitas langsung |
+| Secret | Tidak ada token/kunci di notebook atau repository; gunakan environment variable bila perlu |
+| Dependensi | Versi dikunci, PyPI resmi, pembaruan terjadwal |
+| Integritas model | SHA-256; muat hanya model dari sumber tepercaya |
+| Akses | Repository dan notebook hanya memuat hasil dan kode; data mentah tidak diunggah |
+| Monitoring | Pantau proporsi berisiko bulanan (acuan 0,47–0,57), kalibrasi (prediksi vs aktual), dan kualitas data (CustomerID kosong) |
+| Human oversight | Kampanye dan kontak personal bernilai tinggi disetujui manusia; skor bukan label permanen |
+| Retraining | Bila drift melewati ambang peninjauan atau tiap kuartal; versi baru diuji sebelum menggantikan |
+
+10. Pemecahan masalah
+
+| Gejala | Penyebab dan tindakan |
+| Gagal mengunduh data | Jaringan atau URL berubah; simpan retail.csv secara lokal |
+| Angka berbeda dari laporan | Lihat bagian 7; sinkronkan laporan dengan run final |
+| Pelatihan lambat | Pakai runtime GPU/TPU atau kurangi SEEDS saat uji; kembalikan untuk hasil final |
+| Kolom wajib hilang | Format CSV berubah; periksa header |
+| Error saat memuat model | Versi Keras berbeda; pasang versi pada requirements |
+
+11. Referensi
+
+- Chen, D. (2015). Online Retail. UCI Machine Learning Repository. DOI 10.24432/C5BW33. [periksa halaman sumber]
+- Dokumentasi resmi TensorFlow/Keras, scikit-learn, pandas, NumPy [isi tanggal akses].
+- Materi kuliah SDPM dan dokumen UAS SDPM TA 2026/2027.
