@@ -1,6 +1,6 @@
 Dokumentasi Teknis dan Artefak Model
 
-UAS SDPM, Jalur B (Digital/Jasa): prediksi pelanggan toko online yang berisiko tidak kembali bertransaksi dalam 8 minggu. Penulis: [Nama], [NIM], [Kelas]. Dokumen ini memenuhi butir 9 (environment/requirements, konfigurasi, artefak model, petunjuk reproduksi) dan melengkapi README repository.
+UAS SDPM, Jalur B (Digital/Jasa): prediksi pelanggan toko online yang berisiko tidak kembali bertransaksi dalam 8 minggu.
 
 1. Ringkasan
 
@@ -25,16 +25,6 @@ Versi di bawah adalah versi pada lingkungan tempat saya menjalankan ulang kode s
 | matplotlib | 3.11.2 |
 | tensorflow | 2.22.1 |
 | keras | 3.16.0 |
-
-Contoh requirements.txt (ganti dengan hasil pip freeze Anda):
-
-numpy==2.5.4
-pandas==3.0.6
-scikit-learn==1.9.1
-matplotlib==3.11.2
-tensorflow==2.22.1
-
-Paket dipasang hanya dari PyPI resmi dan versinya dikunci (pin) untuk mengurangi risiko rantai pasok.
 
 3. Struktur repository yang disarankan
 
@@ -67,7 +57,7 @@ data/retail.csv tidak dimasukkan ke repository. Kode mengunduh data dari URL HTT
 | Nama | Online Retail |
 | Sumber asli | Chen, D. (2015). UCI Machine Learning Repository. DOI 10.24432/C5BW33, lisensi CC BY 4.0 (sesuai header notebook; periksa ulang pada halaman UCI sebelum dikumpulkan) |
 | Salinan yang diunduh kode | https://raw.githubusercontent.com/databricks/Spark-The-Definitive-Guide/master/data/retail-data/all/online-retail-dataset.csv |
-| Tanggal akses | 21 Desember 2026 |
+| Tanggal akses | 20 Desember 2026 |
 | Periode | 1 Des 2010 08:26 – 9 Des 2011 12:50 |
 | Ukuran | 541.909 × 8 mentah; 401.564 baris bersih; 4.371 pelanggan |
 | Data pribadi | Tidak ada nama atau alamat. CustomerID bersifat pseudonim. Kolom Description dan Country dibuang (minimisasi data) |
@@ -104,7 +94,6 @@ Keterbatasan: satu pengecer, ±1 tahun, mayoritas Inggris; tidak ada atribut pel
 | Baseline | LogisticRegression(C=1,0, max_iter=1000) | Bagian 5 |
 | Biaya (SIMULASI) | c = GBP 3; r = 10%; M = 30% × median monetary latih = GBP 133,41 | Bagian 6 |
 
-Arsitektur: MLP 10→32→32(dropout 0,3)→16→1 (897 parameter); CNN 1D dua Conv1D 32 filter kernel 3 (causal, dilasi 2) lalu rata-rata dan max pooling global (3.777); GRU 32 unit (3.873); Transformer: embedding posisi, 2 head attention, FFN 64→32 (9.441).
 
 6. Petunjuk reproduksi (Google Colab)
 
@@ -137,8 +126,6 @@ Kesimpulan tidak berubah: semua model setara dan CI mencakup nol; model terpilih
 | outputs/perbandingan_model.csv | Tabel perbandingan lima model |
 | outputs/dashboard.png | Dashboard ringkas dari notebook |
 
-Contoh checksum pada run A: awalan e8996c2bac30177a. Checksum berubah bila model dilatih ulang pada lingkungan berbeda; itu normal.
-
 Verifikasi dan pemuatan model:
 
 import hashlib
@@ -147,7 +134,6 @@ sha = hashlib.sha256(open("models/mlp_retensi.keras", "rb").read()).hexdigest()
 assert sha == open("models/mlp_retensi.sha256").read().strip(), "checksum tidak cocok"
 model = keras.models.load_model("models/mlp_retensi.keras")   # hanya muat berkas yang dipercaya
 
-Penggunaan model: input harus melewati praproses yang sama (log lalu StandardScaler dari data latih). Scaler belum disimpan sebagai artefak; untuk penggunaan di luar notebook, simpan dengan joblib.dump(sc_t, "models/scaler.joblib") dan verifikasi checksum-nya juga.
 
 9. Kontrol keamanan dan operasional
 
@@ -174,5 +160,3 @@ Penggunaan model: input harus melewati praproses yang sama (log lalu StandardSca
 11. Referensi
 
 - Chen, D. (2015). Online Retail. UCI Machine Learning Repository. DOI 10.24432/C5BW33. [periksa halaman sumber]
-- Dokumentasi resmi TensorFlow/Keras, scikit-learn, pandas, NumPy [isi tanggal akses].
-- Materi kuliah SDPM dan dokumen UAS SDPM TA 2026/2027.
